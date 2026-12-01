@@ -238,7 +238,7 @@ const TopFiveCardModal = ({ isOpen, onClose, watchlist = [] }) => {
                 Create Shareable Top 5 Card
               </h2>
               <p className="text-xs text-gray-400">
-                Apni watchlist se up to 5 titles chunein aur Story/WhatsApp ke liye PNG download karein.
+                Pick up to 5 titles from your watchlist and download your PNG to flex on your Story or WhatsApp! ✨
               </p>
             </div>
           </div>

@@ -458,19 +458,28 @@
 // export default MovieDetail;
 
 //new
-import React, { useEffect, useState } from 'react';
-import { useParams, useLocation } from 'react-router-dom';
-import { movieService } from '../services/movieService';
-import { useAppContext } from '../context/AppContext'; // 👈 1. Import AppContext
-import { Play, Heart, Star, Clock, X, Tv, ChevronDown, BookOpen } from 'lucide-react';
-import MovieVsBookCard from './MovieVsBookCard';
+import React, { useEffect, useState } from "react";
+import { useParams, useLocation } from "react-router-dom";
+import { movieService } from "../services/movieService";
+import { useAppContext } from "../context/AppContext"; // 👈 1. Import AppContext
+import {
+  Play,
+  Heart,
+  Star,
+  Clock,
+  X,
+  Tv,
+  ChevronDown,
+  BookOpen,
+} from "lucide-react";
 
 const MovieDetail = () => {
   const { id } = useParams();
   const location = useLocation();
 
   // 👈 2. Extract Context functions & watchlist array
-  const { watchlist = [], addToWatchlist, removeFromWatchlist } = useAppContext() || {};
+  const { watchlist = [], addToWatchlist, removeFromWatchlist } =
+    useAppContext() || {};
 
   const [movie, setMovie] = useState(null);
   const [cast, setCast] = useState([]);
@@ -485,12 +494,11 @@ const MovieDetail = () => {
   const [episodes, setEpisodes] = useState([]);
   const [loadingEpisodes, setLoadingEpisodes] = useState(false);
 
-  // States for E-Book & Movie vs. Book comparison
+  // State for E-Book button next to Watchlist
   const [ebookUrl, setEbookUrl] = useState(null);
-  const [bookInfo, setBookInfo] = useState(null);
 
   // Detect if current route is for a TV Series
-  const isSeries = location.pathname.includes('/series/');
+  const isSeries = location.pathname.includes("/series/");
 
   // Scroll to top instantly whenever movie ID or route changes
   useEffect(() => {
@@ -499,7 +507,6 @@ const MovieDetail = () => {
     document.body.scrollTop = 0;
   }, [id, location.pathname]);
 
-  // Fetch movie/series details whenever ID or route changes
   useEffect(() => {
     const fetchDetails = async () => {
       try {
@@ -523,15 +530,15 @@ const MovieDetail = () => {
         if (details && details.videos && details.videos.results) {
           const mainTrailer = details.videos.results.find(
             (vid) =>
-              vid.site === 'YouTube' &&
-              vid.type === 'Trailer' &&
-              (vid.name.toLowerCase().includes('official trailer') ||
-                vid.name.toLowerCase().includes('trailer'))
+              vid.site === "YouTube" &&
+              vid.type === "Trailer" &&
+              (vid.name.toLowerCase().includes("official trailer") ||
+                vid.name.toLowerCase().includes("trailer"))
           );
           const backupTrailer = details.videos.results.find(
             (vid) =>
-              vid.site === 'YouTube' &&
-              (vid.type === 'Trailer' || vid.type === 'Teaser')
+              vid.site === "YouTube" &&
+              (vid.type === "Trailer" || vid.type === "Teaser")
           );
           const finalKey = mainTrailer
             ? mainTrailer.key
@@ -544,9 +551,12 @@ const MovieDetail = () => {
         }
 
         // Fetch Season 1 Episodes initially if TV Series
-        if (isSeries || (details && (details.isTVSeries || details.first_air_date))) {
+        if (
+          isSeries ||
+          (details && (details.isTVSeries || details.first_air_date))
+        ) {
           setLoadingEpisodes(true);
-          if (typeof movieService.getSeasonEpisodes === 'function') {
+          if (typeof movieService.getSeasonEpisodes === "function") {
             const epData = await movieService.getSeasonEpisodes(id, 1);
             setEpisodes(epData || []);
             setSelectedEpisode(1);
@@ -558,7 +568,7 @@ const MovieDetail = () => {
 
         setLoading(false);
       } catch (error) {
-        console.error('Error loading details:', error);
+        console.error("Error loading details:", error);
         setLoading(false);
       }
     };
@@ -568,15 +578,18 @@ const MovieDetail = () => {
     setSelectedSeason(1);
   }, [id, isSeries]);
 
-  // Fetch matching book info & e-book link via Google Books API
+  // Fetch E-Book link for current movie/series title
   useEffect(() => {
-    const fetchEbookAndBookData = async () => {
+    const fetchEbookUrl = async () => {
       const title = movie?.title || movie?.name;
       if (!title) {
         setEbookUrl(null);
-        setBookInfo(null);
         return;
       }
+
+      const fallbackPdfSearchUrl = `https://www.google.com/search?q=${encodeURIComponent(
+        `${title} book pdf`
+      )}`;
 
       try {
         const res = await fetch(
@@ -587,45 +600,46 @@ const MovieDetail = () => {
         const data = await res.json();
 
         if (data.items && data.items.length > 0) {
-          const matchedItem =
-            data.items.find((item) =>
-              (item.volumeInfo?.title || '')
-                .toLowerCase()
-                .includes(title.toLowerCase())
-            ) || data.items[0];
+          const titleLower = title.toLowerCase();
+          const matchedItem = data.items.find((item) =>
+            (item.volumeInfo?.title || "").toLowerCase().includes(titleLower)
+          );
 
-          const info = matchedItem.volumeInfo || {};
-          const access = matchedItem.accessInfo || {};
-          const bookLink =
-            access.webReaderLink || info.previewLink || info.infoLink || null;
-
-          setBookInfo(info);
-          setEbookUrl(bookLink);
-        } else {
-          setBookInfo(null);
-          setEbookUrl(null);
+          if (matchedItem) {
+            const info = matchedItem.volumeInfo || {};
+            const access = matchedItem.accessInfo || {};
+            setEbookUrl(
+              access.webReaderLink ||
+                info.previewLink ||
+                info.infoLink ||
+                fallbackPdfSearchUrl
+            );
+            return;
+          }
         }
+
+        setEbookUrl(fallbackPdfSearchUrl);
       } catch (error) {
-        console.error('Error fetching e-book info:', error);
-        setBookInfo(null);
-        setEbookUrl(null);
+        console.error("Error fetching e-book link:", error);
+        setEbookUrl(fallbackPdfSearchUrl);
       }
     };
 
-    fetchEbookAndBookData();
+    fetchEbookUrl();
   }, [movie]);
 
   // 👈 3. Sync Favorite state dynamically with AppContext & LocalStorage
   useEffect(() => {
     if (!movie) return;
 
+    // Check in AppContext first, then check LocalStorage fallback
     const inContext = watchlist.some(
       (item) => String(item.id || item.movieId) === String(movie.id)
     );
 
     const currentFavs =
-      JSON.parse(localStorage.getItem('favMovies')) ||
-      JSON.parse(localStorage.getItem('watchlist')) ||
+      JSON.parse(localStorage.getItem("favMovies")) ||
+      JSON.parse(localStorage.getItem("watchlist")) ||
       [];
     const inLocalStorage = currentFavs.some(
       (item) => String(item.id || item.movieId) === String(movie.id)
@@ -646,7 +660,7 @@ const MovieDetail = () => {
     setSelectedSeason(seasonNum);
     setSelectedEpisode(1);
     setLoadingEpisodes(true);
-    if (typeof movieService.getSeasonEpisodes === 'function') {
+    if (typeof movieService.getSeasonEpisodes === "function") {
       const epData = await movieService.getSeasonEpisodes(id, seasonNum);
       setEpisodes(epData || []);
     }
@@ -667,15 +681,16 @@ const MovieDetail = () => {
       vote_average: movie.vote_average,
       release_date: movie.release_date || movie.first_air_date,
       first_air_date: movie.first_air_date || movie.release_date,
-      media_type: isSeries ? 'series' : 'movie',
+      media_type: isSeries ? "series" : "movie",
     };
 
     let currentFavs =
-      JSON.parse(localStorage.getItem('favMovies')) ||
-      JSON.parse(localStorage.getItem('watchlist')) ||
+      JSON.parse(localStorage.getItem("favMovies")) ||
+      JSON.parse(localStorage.getItem("watchlist")) ||
       [];
 
     if (isFavorite) {
+      // Remove via Context (Backend API call)
       if (removeFromWatchlist) {
         await removeFromWatchlist(movie.id);
       }
@@ -684,6 +699,7 @@ const MovieDetail = () => {
       );
       setIsFavorite(false);
     } else {
+      // Add via Context (Backend API call + DB insert)
       if (addToWatchlist) {
         await addToWatchlist(formattedMovie);
       }
@@ -691,11 +707,13 @@ const MovieDetail = () => {
       setIsFavorite(true);
     }
 
-    localStorage.setItem('favMovies', JSON.stringify(currentFavs));
-    localStorage.setItem('watchlist', JSON.stringify(currentFavs));
+    // Sync to both localStorage keys as fallback
+    localStorage.setItem("favMovies", JSON.stringify(currentFavs));
+    localStorage.setItem("watchlist", JSON.stringify(currentFavs));
 
-    window.dispatchEvent(new Event('favUpdated'));
-    window.dispatchEvent(new Event('watchlistUpdated'));
+    // Notify window events
+    window.dispatchEvent(new Event("favUpdated"));
+    window.dispatchEvent(new Event("watchlistUpdated"));
   };
 
   if (loading) {
@@ -711,7 +729,7 @@ const MovieDetail = () => {
 
   const displayTitle = movie.title || movie.name;
   const releaseDate = movie.release_date || movie.first_air_date;
-  const releaseYear = releaseDate ? new Date(releaseDate).getFullYear() : '';
+  const releaseYear = releaseDate ? new Date(releaseDate).getFullYear() : "";
 
   return (
     <div className="min-h-screen bg-[#0d0c0f] text-gray-200 pt-20 pb-12 px-4 md:px-12 relative overflow-hidden">
@@ -736,7 +754,7 @@ const MovieDetail = () => {
                 src={
                   movie.poster_path
                     ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
-                    : '/placeholder.png'
+                    : "/placeholder.png"
                 }
                 alt={displayTitle}
                 className="w-full h-auto object-cover"
@@ -747,7 +765,7 @@ const MovieDetail = () => {
           {/* Details Info */}
           <div className="flex-1">
             <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight">
-              {displayTitle}{' '}
+              {displayTitle}{" "}
               {releaseYear && (
                 <span className="text-gray-500 font-normal">({releaseYear})</span>
               )}
@@ -755,8 +773,8 @@ const MovieDetail = () => {
 
             <div className="flex flex-wrap items-center gap-3 mt-4 text-xs font-semibold">
               <span className="bg-yellow-500 text-black px-2 py-0.5 rounded flex items-center gap-1">
-                <Star className="w-3.5 h-3.5 fill-black" />{' '}
-                {movie.vote_average?.toFixed(1) || '7.0'}
+                <Star className="w-3.5 h-3.5 fill-black" />{" "}
+                {movie.vote_average?.toFixed(1) || "7.0"}
               </span>
 
               {isSeries ? (
@@ -772,7 +790,7 @@ const MovieDetail = () => {
               )}
 
               <span className="text-red-500 tracking-wider">
-                {movie.genres?.map((g) => g.name).join(', ')}
+                {movie.genres?.map((g) => g.name).join(", ")}
               </span>
             </div>
 
@@ -788,28 +806,28 @@ const MovieDetail = () => {
                 }}
                 className={`font-semibold text-sm px-6 py-2.5 rounded-lg flex items-center gap-2 transition shadow-lg ${
                   trailerKey
-                    ? 'bg-red-600 hover:bg-red-700 text-white cursor-pointer shadow-red-600/10'
-                    : 'bg-neutral-800 text-gray-500 cursor-not-allowed shadow-none'
+                    ? "bg-red-600 hover:bg-red-700 text-white cursor-pointer shadow-red-600/10"
+                    : "bg-neutral-800 text-gray-500 cursor-not-allowed shadow-none"
                 }`}
               >
                 <Play className="w-4 h-4 fill-current" />
-                {trailerKey ? 'Watch Trailer' : 'No Trailer Available'}
+                {trailerKey ? "Watch Trailer" : "No Trailer Available"}
               </button>
 
               <button
                 onClick={toggleFavorite}
                 className={`font-semibold text-sm px-5 py-2.5 rounded-lg flex items-center gap-2 cursor-pointer transition border ${
                   isFavorite
-                    ? 'bg-pink-600/20 border-pink-500 text-pink-500 hover:bg-pink-600/30'
-                    : 'bg-white/5 border-white/10 text-white hover:bg-white/10'
+                    ? "bg-pink-600/20 border-pink-500 text-pink-500 hover:bg-pink-600/30"
+                    : "bg-white/5 border-white/10 text-white hover:bg-white/10"
                 }`}
               >
                 <Heart
                   className={`w-4 h-4 ${
-                    isFavorite ? 'fill-pink-500 text-pink-500' : ''
+                    isFavorite ? "fill-pink-500 text-pink-500" : ""
                   }`}
                 />
-                {isFavorite ? 'Favorited' : 'Add to Watchlist'}
+                {isFavorite ? "Favorited" : "Add to Watchlist"}
               </button>
 
               {ebookUrl && (
@@ -828,7 +846,7 @@ const MovieDetail = () => {
             {/* Overview */}
             <div className="mt-6">
               <p className="text-sm md:text-base leading-relaxed text-gray-300 font-light">
-                {movie.overview || 'No overview details found.'}
+                {movie.overview || "No overview details found."}
               </p>
             </div>
 
@@ -921,8 +939,8 @@ const MovieDetail = () => {
                       onClick={() => setSelectedEpisode(ep.episode_number)}
                       className={`bg-[#131217] border rounded-xl p-3 flex gap-3 items-center group transition duration-300 cursor-pointer ${
                         isSelected
-                          ? 'border-purple-500 bg-purple-950/20 shadow-lg shadow-purple-900/20'
-                          : 'border-white/5 hover:border-purple-500/40'
+                          ? "border-purple-500 bg-purple-950/20 shadow-lg shadow-purple-900/20"
+                          : "border-white/5 hover:border-purple-500/40"
                       }`}
                     >
                       <div className="w-20 aspect-video rounded-lg overflow-hidden bg-neutral-900 shrink-0 border border-white/5">
@@ -946,7 +964,7 @@ const MovieDetail = () => {
                           {ep.name || `Episode ${ep.episode_number}`}
                         </h4>
                         <p className="text-[10px] text-gray-400 truncate mt-1">
-                          {ep.air_date || 'Coming Soon'}
+                          {ep.air_date || "Coming Soon"}
                         </p>
                       </div>
                     </div>
@@ -980,7 +998,7 @@ const MovieDetail = () => {
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-xl text-neutral-500 font-semibold bg-neutral-900">
-                          {actor.name ? actor.name.charAt(0) : '?'}
+                          {actor.name ? actor.name.charAt(0) : "?"}
                         </div>
                       )}
                     </div>
@@ -989,7 +1007,7 @@ const MovieDetail = () => {
                       {actor.name}
                     </p>
                     <p className="text-[11px] sm:text-xs text-[#a3a3a3] mt-0.5 w-full truncate px-1 font-normal tracking-wide">
-                      {actor.character || 'Cast'}
+                      {actor.character || "Cast"}
                     </p>
                   </div>
                 ))}
@@ -997,13 +1015,6 @@ const MovieDetail = () => {
             </div>
           </div>
         )}
-
-        {/* Movie vs. Book Quick Comparison Card */}
-        <MovieVsBookCard
-          movie={movie}
-          bookInfo={bookInfo}
-          ebookUrl={ebookUrl}
-        />
       </div>
 
       {/* Trailer Lightbox */}
