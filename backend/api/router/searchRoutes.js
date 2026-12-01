@@ -3,7 +3,7 @@ import {
   saveSearchQuery,
   getSearchHistory,
   clearSearchHistory,
-} from "../controllers/searchController.js";
+} from "../controller/searchController.js";
 import { protect } from "../middleware/auth.middleware.js";
 
 const router = express.Router();

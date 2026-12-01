@@ -16,9 +16,10 @@ const SearchResults = () => {
       setLoading(true);
       try {
         const data = await movieService.searchMulti(query);
-        setResults(data);
+        setResults(Array.isArray(data) ? data : []);
       } catch (error) {
         console.error("Search Page Error:", error);
+        setResults([]);
       } finally {
         setLoading(false);
       }

@@ -22,7 +22,7 @@ function SearchDropdown({ results, loading, onSelect }) {
   }
 
   const handleItemClick = (item) => {
-    onSelect();
+    if (onSelect) onSelect(item);
     const isTV = item.media_type === "tv" || item.first_air_date || (item.name && !item.title);
     if (isTV) {
       navigate(`/series/${item.id}`);

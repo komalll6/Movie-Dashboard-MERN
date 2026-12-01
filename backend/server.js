@@ -56,12 +56,16 @@ import connectDB from "./config/db.js";
 
 import authRoutes from "./api/router/authRoutes.js";
 import watchlistRoutes from "./api/router/watchlistRoutes.js";
-import searchRoutes from "./api/router/searchRoutes.js"; // 👈 Add this line
+import searchRoutes from "./api/router/searchRoutes.js";
 
 dotenv.config();
 
 const app = express();
 
+// Connect to MongoDB Atlas
+connectDB();
+
+// CORS configuration to allow cross-origin requests & credentials
 app.use(
   cors({
     origin: [
@@ -76,17 +80,28 @@ app.use(
   })
 );
 
+// Body parser middleware
 app.use(express.json());
 
-connectDB();
-
+// Health Check Route
 app.get("/", (req, res) => {
   res.send("Backend API is running successfully!");
 });
 
+// API Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/watchlist", watchlistRoutes);
-app.use("/api/search", searchRoutes); // 👈 Add this line
+app.use("/api/search", searchRoutes);
+
+// Global Error Handler Middleware
+app.use((err, req, res, next) => {
+  console.error("Internal Server Error:", err.stack);
+  res.status(500).json({
+    success: false,
+    message: "Something went wrong on the server!",
+    error: err.message,
+  });
+});
 
 const PORT = process.env.PORT || 5000;
 

@@ -2,16 +2,9 @@ import axios from "axios";
 
 const API_URL = "http://localhost:5000/api/search";
 
-const getAuthHeaders = () => {
-  const rawToken = localStorage.getItem("komsify_token");
-  if (!rawToken || rawToken === "null" || rawToken === "undefined") return {};
-  const token = rawToken.replace(/^"(.*)"$/, "$1").trim();
-  return { Headers: { Authorization: `Bearer ${token}` } };
-};
-
 export const saveSearchAPI = async (query) => {
   const rawToken = localStorage.getItem("komsify_token");
-  if (!rawToken) return;
+  if (!rawToken || rawToken === "null" || rawToken === "undefined") return;
   const token = rawToken.replace(/^"(.*)"$/, "$1").trim();
 
   return await axios.post(
@@ -23,7 +16,9 @@ export const saveSearchAPI = async (query) => {
 
 export const getSearchHistoryAPI = async () => {
   const rawToken = localStorage.getItem("komsify_token");
-  if (!rawToken) return { data: { data: [] } };
+  if (!rawToken || rawToken === "null" || rawToken === "undefined") {
+    return { data: { data: [] } };
+  }
   const token = rawToken.replace(/^"(.*)"$/, "$1").trim();
 
   return await axios.get(API_URL, {

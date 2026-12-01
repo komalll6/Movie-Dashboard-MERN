@@ -7,31 +7,27 @@ export const signup = async (req, res) => {
   try {
     const { userName, email, password } = req.body;
 
-    // Validation
     if (!userName || !email || !password) {
       return res.status(400).json({ message: "All fields (Username, Email, Password) are required!" });
     }
 
-    // Check existing email
     const existingUser = await User.findOne({ email: email.toLowerCase() });
     if (existingUser) {
       return res.status(400).json({ message: "This email is already registered. Please Sign In." });
     }
 
-    // Encrypt Password
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    // Save to MongoDB
     const newUser = await User.create({
       userName,
       email: email.toLowerCase(),
       password: hashedPassword,
     });
 
-    // Generate JWT Token
+    // FIX: Match payload key `userId` with middleware
     const token = jwt.sign(
-      { id: newUser._id },
+      { userId: newUser._id },
       process.env.JWT_SECRET || "secretkey123",
       { expiresIn: "7d" }
     );
@@ -61,21 +57,19 @@ export const signin = async (req, res) => {
       return res.status(400).json({ message: "Please enter Email and Password." });
     }
 
-    // Find User in MongoDB
     const user = await User.findOne({ email: email.toLowerCase() });
     if (!user) {
       return res.status(400).json({ message: "Invalid Email or Password!" });
     }
 
-    // Password Match
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(400).json({ message: "Invalid Email or Password!" });
     }
 
-    // Generate JWT Token
+    // FIX: Match payload key `userId` with middleware
     const token = jwt.sign(
-      { id: user._id },
+      { userId: user._id },
       process.env.JWT_SECRET || "secretkey123",
       { expiresIn: "7d" }
     );

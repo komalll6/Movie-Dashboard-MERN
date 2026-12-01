@@ -1,5 +1,4 @@
-//NEW- NOW
-import Watchlist from "../model/watchlist.js";
+import Watchlist from "../model/Watchlist.js";
 import mongoose from "mongoose";
 
 // Add to Watchlist
@@ -28,9 +27,10 @@ export const addToWatchlist = async (req, res) => {
         mediaType: mediaType || "movie",
         rating: Number(rating) || 0,
       });
+      return res.status(201).json({ success: true, message: "Added to watchlist", data: item });
     }
 
-    return res.status(200).json({ success: true, data: item });
+    return res.status(200).json({ success: true, message: "Already in watchlist", data: item });
   } catch (error) {
     console.error("Add to Watchlist Error:", error.message);
     return res.status(500).json({ success: false, message: error.message });

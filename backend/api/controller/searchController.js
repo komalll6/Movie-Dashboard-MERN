@@ -1,4 +1,4 @@
-import SearchHistory from "../models/SearchHistory.js";
+import SearchHistory from "../model/SearchHistory.js"; // Fixed: '../model/SearchHistory.js'
 
 // Save a new search query
 export const saveSearchQuery = async (req, res) => {
@@ -12,10 +12,8 @@ export const saveSearchQuery = async (req, res) => {
 
     const cleanQuery = query.trim();
 
-    // Pehle se same search term hai toh duplicate purana wala uda do
     await SearchHistory.deleteMany({ userId, query: cleanQuery });
 
-    // Save latest query
     const newSearch = await SearchHistory.create({
       userId,
       query: cleanQuery,
