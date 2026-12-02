@@ -522,14 +522,14 @@ const SpinWheelModal = ({ isOpen, onClose }) => {
               <span className="text-xs text-gray-400">Loading titles...</span>
             </div>
           ) : candidateItems.length === 0 ? (
-            <div className="w-full bg-[#1c1b22] border border-white/10 rounded-xl p-8 text-center">
-              <p className="text-sm font-semibold text-gray-200">
-                Selected dropdown / filter ke hisaab se koi title nahi mila.
-              </p>
-              <p className="text-xs text-gray-400 mt-1">
-                Type / Genre, Language ya Runtime filter badal kar dekhein.
-              </p>
-            </div>
+           <div className="w-full bg-[#1c1b22] border border-white/10 rounded-xl p-8 text-center">
+  <p className="text-sm font-semibold text-gray-200">
+    No titles found matching your selected filters.
+  </p>
+  <p className="text-xs text-gray-400 mt-1">
+    Try changing the Type / Genre, Language, or Runtime filters.
+  </p>
+</div>
           ) : (
             <>
               {/* Spinner */}
@@ -620,8 +620,8 @@ const SpinWheelModal = ({ isOpen, onClose }) => {
                     <Sparkles className="w-7 h-7 text-red-500/70 mx-auto mb-2" />
                     <p className="text-xs font-semibold text-gray-300">
                       {isSpinning
-                        ? "Aapke liye best title choose ho raha hai..."
-                        : "Spin Wheel dabayein aur random pick dekhein"}
+                        ? "Menifesting your next watch..."
+                        : "Spin Wheel and choose random pick"}
                     </p>
                   </div>
                 )}
